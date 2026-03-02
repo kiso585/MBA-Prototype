@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Intelligence Layer - Report Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bim-bg { 
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); 
+            position: relative; overflow: hidden; 
+        }
+        .bim-grid { 
+            background-image: 
+                linear-gradient(#94a3b8 1px, transparent 1px), 
+                linear-gradient(90deg, #94a3b8 1px, transparent 1px);
+            background-size: 40px 40px; 
+            opacity: 0.2; 
+            width: 100%; 
+            height: 100%; 
+            position: absolute;
+        }
+        .active-tab { 
+            border-bottom: 3px solid #2563eb; 
+            color: #2563eb; 
+            font-weight: 600; 
+        }
+        .inactive-tab { 
+            color: #64748b; 
+            hover:color: #374151; 
+        }
+        .pulse-red { 
+            animation: pulse-red 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; 
+        }
+        @keyframes pulse-red {
+            0%, 100% { background-color: rgb(239 68 68); }
+            50% { background-color: rgb(220 38 38); }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-gray-50">
+
+    <!-- Navigation Header -->
+    <nav class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm">
+        <div class="font-bold text-xl text-gray-800">
+            Decision Intelligence Layer 
+            <span class="text-sm font-normal text-gray-500 ml-2">Prototype Suite</span>
+        </div>
+        <div class="flex space-x-8 text-sm">
+            <button onclick="switchTab('architect')" id="tab-architect" class="active-tab pb-2">
+                Figure 4.1: Architect Interface
+            </button>
+            <button onclick="switchTab('executive')" id="tab-executive" class="inactive-tab pb-2">
+                Figure 4.2: Executive Dashboard
+            </button>
+            <button onclick="switchTab('comparison')" id="tab-comparison" class="inactive-tab pb-2">
+                Figure 4.3: Scenario Comparison
+            </button>
+            <button onclick="switchTab('collaboration')" id="tab-collaboration" class="inactive-tab pb-2">
+                Figure 4.4: Collaboration Hub
+            </button>
+        </div>
+    </nav>
+
+    <!-- FIGURE 4.1: ARCHITECT INTERFACE -->
+    <div id="view-architect" class="flex-1 flex">
+        <!-- BIM Viewport -->
+        <div class="w-2/3 bim-bg flex items-center justify-center relative">
+            <div class="bim-grid"></div>
+            
+            <!-- Status Bar -->
+            <div class="absolute top-4 left-4 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-md">
+                🔄 Revit Plugin Active • Real-time Sync • Project: Skyline Tower
+            </div>
+            
+            <!-- Mock 3D Building Element -->
+            <div class="relative">
+                <div class="w-72 h-80 bg-gradient-to-br from-blue-400/30 to-blue-600/50 border-4 border-blue-500 backdrop-blur-sm transform perspective-1000 rotateY-12 shadow-2xl flex items-center justify-center cursor-pointer hover:border-blue-400 transition-all">
+                    <div class="text-center">
+                        <div class="text-6xl text-blue-600/70 mb-2">🏢</div>
+                        <p class="text-blue-800 font-bold">3D BIM Model</p>
+                        <p class="text-blue-600 text-sm">Curtain Wall Selected</p>
+                    </div>
+                </div>
+                
+                <!-- Selection Indicator -->
+                <div class="absolute -top-12 left-0 bg-blue-600 text-white text-sm px-3 py-2 rounded-lg shadow-lg">
+                    Selected: Exterior Curtain Wall - Level 8-12
+                </div>
+            </div>
+        </div>
+
+        <!-- Intelligence Panel -->
+        <div class="w-1/3 bg-white border-l border-gray-200 flex flex-col shadow-xl">
+            <!-- Panel Header -->
+            <div class="p-6 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-800">Real-Time Impact Analysis</h2>
+                <p class="text-sm text-gray-500">Element ID: CW-08-12-A • Last Update: Live</p>
+            </div>
+            
+            <!-- Material Selection -->
+            <div class="p-6 border-b border-gray-200">
+                <label class="text-xs font-bold text-gray-500 uppercase tracking-wide">Material Specification</label>
+                <select id="materialSelect" onchange="updateImpact()" class="w-full mt-3 p-3 border border-gray-300 rounded-lg bg-white text-sm shadow-sm">
+                    <option value="standard">Standard Glazing (Baseline)</option>
+                    <option value="performance" selected>High-Performance Low-E Glass</option>
+                    <option value="precast">Precast Concrete Panel</option>
+                </select>
+            </div>
+
+            <!-- Impact Cards -->
+            <div class="flex-1 p-6 space-y-6 overflow-y-auto">
+                <!-- Cost Impact -->
+                <div id="costCard" class="p-5 bg-red-50 rounded-xl border-2 border-red-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-red-800 uppercase tracking-wide">Cost Impact</span>
+                        <span id="costBadge" class="text-xs bg-red-200 text-red-800 px-2 py-1 rounded-full font-bold">+4.2%</span>
+                    </div>
+                    <p id="costAmount" class="text-3xl font-bold text-red-600 mb-1">+$127,500</p>
+                    <p id="costMessage" class="text-sm text-red-600">Exceeds line item budget by $27,500</p>
+                </div>
+
+                <!-- Schedule Impact -->
+                <div id="scheduleCard" class="p-5 bg-yellow-50 rounded-xl border-2 border-yellow-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-bold text-yellow-800 uppercase tracking-wide">Lead Time</span>
+                        <span id="scheduleBadge" class="text-xs bg-yellow-200 text-yellow-800 px-2 py-1 rounded-full font-bold">Medium Risk</span>
+                    </div>
+                    <p id="scheduleTime" class="text-2xl font-bold text-gray-800 mb-1">12 Weeks</p>
+                    <p id="scheduleMessage" class="text-sm text-yellow-700">Uses 4 weeks of schedule buffer</p>
+                </div>
+
+                <!-- AI Recommendations -->
+                <div class="p-5 bg-blue-50 rounded-xl border-2 border-blue-200">
+                    <div class="flex items-start gap-3">
+                        <div class="text-blue-600 text-lg">💡</div>
+                        <div>
+                            <h4 class="text-sm font-bold text-blue-800 mb-2">AI Recommendation</h4>
+                            <p id="aiSuggestion" class="text-sm text-blue-700">Consider "Enhanced Standard" glazing: maintains 90% performance, saves $89,000, reduces lead time to 8 weeks.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contractor Feedback -->
+                <div class="p-5 bg-gray-50 rounded-xl border-2 border-gray-200">
+                    <h4 class="text-sm font-bold text-gray-800 mb-3">Live Team Feedback</h4>
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-xs font-bold text-orange-600 shrink-0">GC</div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-800">General Contractor</p>
+                            <p class="text-sm text-gray-600">"High-performance glass requires specialized installation crew. Add 2 weeks to schedule."</p>
+                            <p class="text-xs text-gray-400 mt-1">2 minutes ago</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="p-6 border-t border-gray-200 bg-gray-50 space-y-3">
+                <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-sm transition-colors">
+                    Save Decision & Notify Team
+                </button>
+                <button class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg transition-colors">
+                    Compare Alternatives
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIGURE 4.2: EXECUTIVE DASHBOARD -->
+    <div id="view-executive" class="hidden flex-1 p-8 bg-gradient-to-br from-gray-50 to-blue-50">
+        <div class="max-w-7xl mx-auto w-full">
+            <!-- Header -->
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Project Health Dashboard</h1>
+                <p class="text-gray-600">Skyline Tower • Phase: Schematic Design • Last Updated: Real-time</p>
+            </div>
+            
+            <!-- Key Metrics -->
+            <div class="grid grid-cols-4 gap-6 mb-8">
+                <!-- Budget Health -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Budget Health</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span class="text-3xl font-bold text-gray-800">$42.1M</span>
+                                <span class="text-sm text-yellow-600 font-medium">+2.5%</span>
+                            </div>
+                        </div>
+                        <div class="text-3xl">🟡</div>
+                    </div>
+                    <div class="w-full bg-gray-200 h-2 rounded-full">
+                        <div class="bg-yellow-500 h-2 rounded-full" style="width: 82.5%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Target: $41.0M GMP</p>
+                </div>
+
+                <!-- Schedule Status -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Schedule Status</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span class="text-3xl font-bold text-green-600">On Track</span>
+                            </div>
+                        </div>
+                        <div class="text-3xl">🟢</div>
+                    </div>
+                    <div class="w-full bg-gray-200 h-2 rounded-full">
+                        <div class="bg-green-500 h-2 rounded-full" style="width: 65%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Next Milestone: 45 days</p>
+                </div>
+
+                <!-- Risk Index -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Risk Index</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span class="text-3xl font-bold text-yellow-600">Medium</span>
+                            </div>
+                        </div>
+                        <div class="text-3xl">⚠️</div>
+                    </div>
+                    <div class="w-full bg-gray-200 h-2 rounded-full">
+                        <div class="bg-yellow-500 h-2 rounded-full" style="width: 45%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">3 Critical Items Open</p>
+                </div>
+
+                <!-- Decision Velocity -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase font-bold tracking-wide">Pending Decisions</p>
+                            <div class="flex items-baseline gap-2 mt-2">
+                                <span class="text-3xl font-bold text-red-600">4</span>
+                                <span class="text-sm text-red-600 font-medium">Critical</span>
+                            </div>
+                        </div>
+                        <div class="text-3xl pulse-red rounded-full w-8 h-8 flex items-center justify-center">🔴</div>
+                    </div>
+                    <p class="text-xs text-gray-500">Avg Resolution: 2.5 days</p>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-3 gap-6">
+                <!-- Budget Trend Chart -->
+                <div class="col-span-2 bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <h3 class="text-lg font-bold text-gray-800 mb-6">Budget Trend vs GMP</h3>
+                    <div class="flex items-end justify-center space-x-8 h-48">
+                        <!-- Mock Chart Bars -->
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 bg-blue-300 h-20 rounded-t-lg"></div>
+                            <span class="text-xs text-gray-500 mt-2">Jan</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 bg-blue-400 h-28 rounded-t-lg"></div>
+                            <span class="text-xs text-gray-500 mt-2">Feb</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 bg-blue-500 h-36 rounded-t-lg"></div>
+                            <span class="text-xs text-gray-500 mt-2">Mar</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 bg-blue-600 h-32 rounded-t-lg"></div>
+                            <span class="text-xs text-gray-500 mt-2">Apr</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 bg-yellow-500 h-40 rounded-t-lg border-t-4 border-red-500"></div>
+                            <span class="text-xs font-bold text-red-500 mt-2">May (Proj.)</span>
+                        </div>
+                    </div>
+                    <!-- GMP Line -->
+                    <div class="border-t-2 border-dashed border-red-400 mt-4 relative">
+                        <span class="absolute -top-3 right-0 text-xs text-red-500 font-bold bg-white px-2">GMP Limit</span>
+                    </div>
+                </div>
+
+                <!-- Critical Issues -->
+                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                    <h3 class="text-lg font-bold text-gray-800 mb-6">Critical Issues</h3>
+                    <div class="space-y-4">
+                        <div class="p-4 bg-red-50 rounded-lg border-l-4 border-red-500">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="text-sm font-bold text-red-800">Facade Lead Time</h4>
+                                <span class="text-xs bg-red-200 text-red-800 px-2 py-1 rounded font-bold">HIGH</span>
+                            </div>
+                            <p class="text-sm text-red-700">High-performance glass exceeds schedule buffer by 4 weeks</p>
+                            <p class="text-xs text-red-600 mt-1">Impact: +$127K, Schedule Risk</p>
+                        </div>
+                        
+                        <div class="p-4 bg-yellow-50 rounded-lg border-l-4 border-yellow-500">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="text-sm font-bold text-yellow-800">MEP Coordination</h4>
+                                <span class="text-xs bg-yellow-200 text-yellow-800 px-2 py-1 rounded font-bold">MED</span>
+                            </div>
+                            <p class="text-sm text-yellow-700">Structural depth conflicts with ductwork routing</p>
+                            <p class="text-xs text-yellow-600 mt-1">Requires design coordination meeting</p>
+                        </div>
+
+                        <div class="p-4 bg-green-50 rounded-lg border-l-4 border-green-500">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="text-sm font-bold text-green-800">Foundation</h4>
+                                <span class="text-xs bg-green-200 text-green-800 px-2 py-1 rounded font-bold">RESOLVED</span>
+                            </div>
+                            <p class="text-sm text-green-700">All materials confirmed, procurement on track</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIGURE 4.3: SCENARIO COMPARISON -->
+    <div id="view-comparison" class="hidden flex-1 p-8 bg-gray-100">
+        <div class="max-w-6xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+                <!-- Header -->
+                <div class="p-8 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800 mb-2">Decision Analysis: Facade Material Selection</h2>
+                            <p class="text-gray-600">Critical Path Impact • Requires OAC Approval by Friday</p>
+                        </div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-bold shadow-lg transition-colors">
+                            Commit Decision
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Comparison Grid -->
+                <div class="grid grid-cols-2 divide-x divide-gray-200">
+                    <!-- Option A: Baseline -->
+                    <div class="p-8">
+                        <div class="flex justify-between items-center mb-8">
+                            <h3 class="text-xl font-bold text-gray-500">Option A: Baseline</h3>
+                            <span class="px-3 py-1 bg-gray-200 text-gray-700 text-sm rounded-full font-bold">Current Spec</span>
+                        </div>
+
+                        <div class="space-y-8">
+                            <!-- Cost -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Total Cost</p>
+                                <p class="text-4xl font-bold text-gray-800 mb-1">$1,200,000</p>
+                                <p class="text-sm text-gray-500">Baseline specification</p>
+                            </div>
+
+                            <!-- Schedule -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Lead Time</p>
+                                <p class="text-3xl font-bold text-gray-800 mb-1">8 Weeks</p>
+                                <p class="text-sm text-green-600">✓ Within schedule buffer</p>
+                            </div>
+
+                            <!-- Risk -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Supply Risk</p>
+                                <div class="flex justify-center mb-2">
+                                    <span class="px-4 py-2 bg-green-100 text-green-800 text-lg font-bold rounded-lg">LOW</span>
+                                </div>
+                                <p class="text-sm text-gray-500">Standard material, readily available</p>
+                            </div>
+
+                            <!-- Carbon -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Carbon Impact</p>
+                                <p class="text-2xl font-bold text-gray-800 mb-1">450 tons CO₂e</p>
+                                <p class="text-sm text-gray-500">Baseline emissions</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option B: High-Performance -->
+                    <div class="p-8 bg-gradient-to-br from-blue-50/50 to-indigo-50/50">
+                        <div class="flex justify-between items-center mb-8">
+                            <h3 class="text-xl font-bold text-blue-600">Option B: High-Performance</h3>
+                            <span class="px-3 py-1 bg-blue-100 text-blue-700 text-sm rounded-full font-bold">Recommended</span>
+                        </div>
+
+                        <div class="space-y-8">
+                            <!-- Cost -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Total Cost</p>
+                                <div class="flex items-center justify-center gap-3 mb-1">
+                                    <p class="text-4xl font-bold text-gray-800">$1,327,500</p>
+                                    <span class="text-lg font-bold text-red-600 bg-red-100 px-2 py-1 rounded">+$127.5K</span>
+                                </div>
+                                <p class="text-sm text-red-600">+10.6% over baseline</p>
+                            </div>
+
+                            <!-- Schedule -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Lead Time</p>
+                                <div class="flex items-center justify-center gap-3 mb-1">
+                                    <p class="text-3xl font-bold text-yellow-600">12 Weeks</p>
+                                    <span class="text-lg font-bold text-yellow-600 bg-yellow-100 px-2 py-1 rounded">+4 wks</span>
+                                </div>
+                                <p class="text-sm text-yellow-600">⚠️ Uses schedule buffer</p>
+                            </div>
+
+                            <!-- Risk -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Supply Risk</p>
+                                <div class="flex justify-center mb-2">
+                                    <span class="px-4 py-2 bg-yellow-100 text-yellow-800 text-lg font-bold rounded-lg">MEDIUM</span>
+                                </div>
+                                <p class="text-sm text-gray-500">Specialized supplier, longer lead time</p>
+                            </div>
+
+                            <!-- Carbon -->
+                            <div class="text-center">
+                                <p class="text-sm text-gray-500 uppercase font-bold tracking-wide mb-2">Carbon Impact</p>
+                                <div class="flex items-center justify-center gap-3 mb-1">
+                                    <p class="text-2xl font-bold text-green-600">315 tons CO₂e</p>
+                                    <span class="text-lg font-bold text-green-600 bg-green-100 px-2 py-1 rounded">-30%</span>
+                                </div>
+                                <p class="text-sm text-green-600">Significant operational savings</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decision Summary -->
+                <div class="p-8 bg-gray-50 border-t border-gray-200">
+                    <div class="grid grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-bold text-gray-800 mb-3">Net Present Value Analysis (25 years)</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Additional Capex:</span>
+                                    <span class="font-bold text-red-600">+$127,500</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Energy Savings (NPV):</span>
+                                    <span class="font-bold text-green-600">+$285,000</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-2">
+                                    <span class="font-bold text-gray-800">Net Benefit:</span>
+                                    <span class="font-bold text-green-600">+$157,500</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-800 mb-3">Risk Assessment</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Schedule Risk:</span>
+                                    <span class="font-bold text-yellow-600">Medium (manageable)</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Cost Risk:</span>
+                                    <span class="font-bold text-green-600">Low (fixed pricing)</span>
+                                </div>
+                                <div class="flex justify-between border-t pt-2">
+                                    <span class="font-bold text-gray-800">Overall Risk:</span>
+                                    <span class="font-bold text-yellow-600">Acceptable</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIGURE 4.4: COLLABORATION HUB -->
+    <div id="view-collaboration" class="hidden flex-1 flex">
+        <!-- Model Viewer with Pins -->
+        <div class="w-3/5 bim-bg relative">
+            <div class="bim-grid"></div>
+            
+            <!-- Status Bar -->
+            <div class="absolute top-4 left-4 bg-black/80 text-white px-4 py-2 rounded-lg text-sm backdrop-blur-md">
+                📍 Collaboration Mode • 4 Active Threads • Model: Rev 2.4
+            </div>
+
+            <!-- Issue Pins -->
+            <div class="absolute top-1/4 left-1/3 w-10 h-10 bg-red-500 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white font-bold cursor-pointer hover:scale-110 transition-all hover:bg-red-400">
+                <span class="text-sm">1</span>
+            </div>
+            
+            <div class="absolute bottom-1/3 right-1/4 w-10 h-10 bg-yellow-500 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white font-bold cursor-pointer hover:scale-110 transition-all hover:bg-yellow-400">
+                <span class="text-sm">2</span>
+            </div>
+
+            <div class="absolute top-2/3 left-1/2 w-10 h-10 bg-green-500 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white font-bold cursor-pointer hover:scale-110 transition-all hover:bg-green-400">
+                <span class="text-sm">3</span>
+            </div>
+
+            <!-- Legend -->
+            <div class="absolute bottom-4 left-4 bg-white/95 backdrop-blur-md p-4 rounded-lg shadow-lg border border-gray-200">
+                <h4 class="font-bold text-gray-800 mb-2 text-sm">Issue Status</h4>
+                <div class="space-y-1 text-xs">
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                        <span class="text-gray-700">Critical - Requires Immediate Action</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                        <span class="text-gray-700">Under Review - Pending Response</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <span class="text-gray-700">Resolved - Approved</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Collaboration Panel -->
+        <div class="w-2/5 bg-white border-l border-gray-200 flex flex-col">
+            <!-- Panel Header -->
+            <div class="p-6 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-lg font-bold text-gray-800 mb-3">Active Discussions</h2>
+                <div class="flex gap-2">
+                    <button class="px-3 py-1 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 shadow-sm">All Issues</button>
+                    <button class="px-3 py-1 bg-red-100 border border-red-200 rounded-lg text-sm font-bold text-red-800">Critical (1)</button>
+                    <button class="px-3 py-1 bg-yellow-100 border border-yellow-200 rounded-lg text-sm font-medium text-yellow-800">Pending (2)</button>
+                    <button class="px-3 py-1 bg-green-100 border border-green-200 rounded-lg text-sm font-medium text-green-800">Resolved (3)</button>
+                </div>
+            </div>
+
+            <!-- Thread List -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Critical Thread -->
+                <div class="border-2 border-red-200 rounded-xl p-5 bg-red-50 shadow-sm">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-bold text-red-800 text-sm">Issue #47: Crane Access Limitation</h3>
+                            <p class="text-xs text-red-600 mt-1">Element: Precast Panel A-12 • Priority: CRITICAL</p>
+                        </div>
+                        <span class="text-xs bg-red-200 text-red-800 px-2 py-1 rounded-full font-bold">OPEN</span>
+                    </div>
+
+                    <!-- Messages -->
+                    <div class="space-y-4">
+                        <div class="flex gap-3">
+                            <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-xs font-bold text-orange-600 shrink-0">GC</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-xs font-bold text-gray-800">John Martinez - General Contractor</p>
+                                    <span class="text-xs text-gray-400">2h ago</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mb-2">"This precast panel exceeds tower crane capacity at this radius. We need to either split the panel into two pieces or use a larger crane."</p>
+                                <div class="text-xs text-gray-500">📍 Linked to: Grid A-12, Level 8</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pl-4 border-l-2 border-gray-200">
+                            <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-xs font-bold text-purple-600 shrink-0">AR</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-xs font-bold text-gray-800">Sarah Chen - Lead Architect</p>
+                                    <span class="text-xs text-gray-400">1h ago</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mb-2">"Checking structural implications of panel split. Will coordinate with structural engineer and update by EOD."</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 pl-4 border-l-2 border-gray-200">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-xs font-bold text-blue-600 shrink-0">SE</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-xs font-bold text-gray-800">David Kim - Structural Engineer</p>
+                                    <span class="text-xs text-gray-400">30m ago</span>
+                                </div>
+                                <p class="text-sm text-gray-700 mb-2">"Panel split is feasible. Will add connection detail. Cost impact: +$8,500. No schedule impact if approved today."</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Area -->
+                    <div class="mt-4 pt-4 border-t border-red-200">
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="Add your response..." class="flex-1 text-sm p-2 border border-gray-300 rounded-lg bg-white">
+                            <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors">Reply</button>
+                        </div>
+                        <div class="flex gap-2 mt-2">
+                            <button class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs font-bold transition-colors">Approve Solution</button>
+                            <button class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded text-xs font-medium transition-colors">View in 3D</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pending Thread -->
+                <div class="border-2 border-yellow-200 rounded-xl p-5 bg-yellow-50 shadow-sm">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-yellow-800 text-sm">Issue #46: MEP Coordination</h3>
+                            <p class="text-xs text-yellow-600 mt-1">Element: Ceiling Assembly L3 • Priority: MEDIUM</p>
+                        </div>
+                        <span class="text-xs bg-yellow-200 text-yellow-800 px-2 py-1 rounded-full font-bold">REVIEW</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center text-xs font-bold text-teal-600 shrink-0">ME</div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-800">MEP Coordinator</p>
+                            <p class="text-sm text-gray-600">"Ductwork conflicts with structural beam. Need 6" additional ceiling height or beam modification."</p>
+                            <p class="text-xs text-gray-400 mt-1">4h ago • 2 responses</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resolved Thread -->
+                <div class="border-2 border-green-200 rounded-xl p-5 bg-green-50 shadow-sm opacity-75">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="font-bold text-green-800 text-sm">Issue #45: Foundation Materials</h3>
+                            <p class="text-xs text-green-600 mt-1">Element: Foundation System • Priority: LOW</p>
+                        </div>
+                        <span class="text-xs bg-green-200 text-green-800 px-2 py-1 rounded-full font-bold">RESOLVED</span>
+                    </div>
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">✓</div>
+                        <div>
+                            <p class="text-sm text-gray-600">"All foundation materials confirmed and approved. Procurement proceeding on schedule."</p>
+                            <p class="text-xs text-gray-400 mt-1">Resolved yesterday</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="p-6 border-t border-gray-200 bg-gray-50">
+                <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-sm transition-colors mb-2">
+                    📍 Add New Issue
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-3 rounded text-sm transition-colors">Export Report</button>
+                    <button class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-3 rounded text-sm transition-colors">Filter View</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // Hide all views and reset tab styles
+            const tabs = ['architect', 'executive', 'comparison', 'collaboration'];
+            tabs.forEach(tab => {
+                const view = document.getElementById('view-' + tab);
+                const tabBtn = document.getElementById('tab-' + tab);
+                
+                if (view) view.classList.add('hidden');
+                if (tabBtn) {
+                    tabBtn.classList.remove('active-tab');
+                    tabBtn.classList.add('inactive-tab');
+                }
+            });
+
+            // Show selected view and update tab style
+            const selectedView = document.getElementById('view-' + tabName);
+            const selectedTab = document.getElementById('tab-' + tabName);
+            
+            if (selectedView) selectedView.classList.remove('hidden');
+            if (selectedTab) {
+                selectedTab.classList.remove('inactive-tab');
+                selectedTab.classList.add('active-tab');
+            }
+        }
+
+        function updateImpact() {
+            const selection = document.getElementById('materialSelect').value;
+            const costCard = document.getElementById('costCard');
+            const costAmount = document.getElementById('costAmount');
+            const costBadge = document.getElementById('costBadge');
+            const costMessage = document.getElementById('costMessage');
+            const scheduleCard = document.getElementById('scheduleCard');
+            const scheduleTime = document.getElementById('scheduleTime');
+            const scheduleBadge = document.getElementById('scheduleBadge');
+            const scheduleMessage = document.getElementById('scheduleMessage');
+            const aiSuggestion = document.getElementById('aiSuggestion');
+
+            if (selection === 'standard') {
+                costCard.className = 'p-5 bg-green-50 rounded-xl border-2 border-green-200';
+                costAmount.textContent = '$0';
+                costAmount.className = 'text-3xl font-bold text-green-600 mb-1';
+                costBadge.textContent = 'Baseline';
+                costBadge.className = 'text-xs bg-green-200 text-green-800 px-2 py-1 rounded-full font-bold';
+                costMessage.textContent = 'Within approved budget';
+                costMessage.className = 'text-sm text-green-600';
+                
+                scheduleCard.className = 'p-5 bg-green-50 rounded-xl border-2 border-green-200';
+                scheduleTime.textContent = '8 Weeks';
+                scheduleBadge.textContent = 'Low Risk';
+                scheduleBadge.className = 'text-xs bg-green-200 text-green-800 px-2 py-1 rounded-full font-bold';
+                scheduleMessage.textContent = 'Standard lead time, readily available';
+                scheduleMessage.className = 'text-sm text-green-600';
+                
+                aiSuggestion.textContent = 'Current selection optimizes both cost and schedule. Consider upgrading to enhanced performance for better long-term value.';
+                
+            } else if (selection === 'performance') {
+                costCard.className = 'p-5 bg-red-50 rounded-xl border-2 border-red-200';
+                costAmount.textContent = '+$127,500';
+                costAmount.className = 'text-3xl font-bold text-red-600 mb-1';
+                costBadge.textContent = '+4.2%';
+                costBadge.className = 'text-xs bg-red-200 text-red-800 px-2 py-1 rounded-full font-bold';
+                costMessage.textContent = 'Exceeds line item budget by $27,500';
+                costMessage.className = 'text-sm text-red-600';
+                
+                scheduleCard.className = 'p-5 bg-yellow-50 rounded-xl border-2 border-yellow-200';
+                scheduleTime.textContent = '12 Weeks';
+                scheduleBadge.textContent = 'Medium Risk';
+                scheduleBadge.className = 'text-xs bg-yellow-200 text-yellow-800 px-2 py-1 rounded-full font-bold';
+                scheduleMessage.textContent = 'Uses 4 weeks of schedule buffer';
+                scheduleMessage.className = 'text-sm text-yellow-700';
+                
+                aiSuggestion.textContent = 'Consider "Enhanced Standard" glazing: maintains 90% performance, saves $89,000, reduces lead time to 8 weeks.';
+                
+            } else if (selection === 'precast') {
+                costCard.className = 'p-5 bg-orange-50 rounded-xl border-2 border-orange-200';
+                costAmount.textContent = '+$45,000';
+                costAmount.className = 'text-3xl font-bold text-orange-600 mb-1';
+                costBadge.textContent = '+1.5%';
+                costBadge.className = 'text-xs bg-orange-200 text-orange-800 px-2 py-1 rounded-full font-bold';
+                costMessage.textContent = 'Moderate cost increase, different aesthetic';
+                costMessage.className = 'text-sm text-orange-600';
+                
+                scheduleCard.className = 'p-5 bg-red-50 rounded-xl border-2 border-red-200';
+                scheduleTime.textContent = '24 Weeks';
+                scheduleBadge.textContent = 'High Risk';
+                scheduleBadge.className = 'text-xs bg-red-200 text-red-800 px-2 py-1 rounded-full font-bold';
+                scheduleMessage.textContent = 'Exceeds schedule buffer by 8 weeks';
+                scheduleMessage.className = 'text-sm text-red-600';
+                
+                aiSuggestion.textContent = 'High schedule risk detected. Recommend steel panel alternative: similar cost, 10-week lead time, maintains design intent.';
+            }
+        }
+    </script>
+</body>
+</html>
